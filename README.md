@@ -51,14 +51,21 @@ replay, model replacement and document metadata, architecture absence, safe API
 error mapping, endpoint selection, recovery, local theme persistence, product
 image loading, and mobile width.
 
-To keep E2E isolated when the default ports are occupied, choose two unused ports and run:
+Browser tests use ports **5113** (UI) and **5114** (API) by default, never the live app's 5111/5112,
+and always start their own servers. To use other ports, choose two unused ports and run:
 
 ```sh
-SCANGO_E2E_FRONTEND_PORT=5113 \
-SCANGO_E2E_BACKEND_PORT=5114 \
+SCANGO_E2E_FRONTEND_PORT=5201 \
+SCANGO_E2E_BACKEND_PORT=5202 \
 SCANGO_E2E_BUILD_DIR=/tmp/scango-e2e-mock \
 VITE_IS_MOCK=true npm run test:e2e
 ```
+
+Running servers are reused only when you set `SCANGO_E2E_REUSE=true` (never in CI, and
+`SCANGO_E2E_ISOLATED=true` always wins). Do not point reuse at the live app: it would run tests against its database.
+
+If the served `scango-model.json` cannot be loaded or fails validation, the kiosk renders from the copy bundled
+at build time and shows a polite banner with a Refresh button that refetches and swaps in the fresh model.
 
 `VITE_SCANGO_KIOSK_ID` (build time, default `kiosk-01`) names the kiosk; it must be registered in the backend's synthetic fixture. It is a public label, not a secret.
 
