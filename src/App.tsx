@@ -1,4 +1,4 @@
-import { AlertCircle, X } from "lucide-react";
+import { AlertCircle, Info, X } from "lucide-react";
 import "./App.css";
 import "./styles/kiosk-layout.css";
 import "./styles/kiosk-controls.css";
@@ -34,6 +34,19 @@ function BootState({ error, onRetry }: { error: string | null; onRetry: () => vo
 }
 
 type Kiosk = ReturnType<typeof useCheckout>;
+
+// Shown while the kiosk runs from the bundled content model because the served one could not be used.
+function ContentFallbackNotice({ model, onRetry }: { model: PublicModel; onRetry: () => void }) {
+  return (
+    <div className="content-notice" role="status" aria-live="polite">
+      <Info size={17} aria-hidden="true" />
+      <p>{copy(model, "contentFallbackNotice")}</p>
+      <button className="button button-secondary" type="button" onClick={onRetry}>
+        {copy(model, "contentFallbackRetry")}
+      </button>
+    </div>
+  );
+}
 
 // Everything layered over the current screen: unconfirmed step, idle warning and the dismissible alert.
 function SessionOverlays({ model, kiosk }: { model: PublicModel; kiosk: Kiosk }) {
@@ -133,6 +146,7 @@ export default function App() {
         theme={theme}
         onToggleTheme={() => kiosk.setTheme(theme === "light" ? "dark" : "light")}
       />
+      {kiosk.modelFallback ? <ContentFallbackNotice model={model} onRetry={() => void kiosk.retryModel()} /> : null}
       {content}
       <SessionOverlays model={model} kiosk={kiosk} />
     </div>

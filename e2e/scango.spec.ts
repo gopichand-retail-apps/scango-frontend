@@ -177,7 +177,7 @@ test("model replacement updates UI copy and document metadata", async ({ page })
   );
 });
 
-test("fails visibly when a required model message is missing", async ({ page }) => {
+test("renders from the bundled model with a notice when a served model message is missing", async ({ page }) => {
   const response = await page.request.get("/scango-model.json");
   const model = await response.json();
   delete model.messages.welcomeTitle;
@@ -187,7 +187,13 @@ test("fails visibly when a required model message is missing", async ({ page }) 
 
   await page.reload();
 
-  await expect(page.getByRole("alert")).toContainText("The kiosk content model is invalid.");
+  await expect(page.getByRole("status")).toContainText(model.messages.contentFallbackNotice);
+  await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
+  await expect(page.getByText("The kiosk content model")).toHaveCount(0);
+
+  await page.unroute("**/scango-model.json");
+  await page.getByRole("button", { name: model.messages.contentFallbackRetry }).click();
+  await expect(page.getByRole("status")).toHaveCount(0);
 });
 
 test("maps known API errors to model copy instead of showing the server message", async ({ page }) => {

@@ -176,6 +176,8 @@ const requiredTextMessages = [
   "awaitingConfirmationTitle",
   "awaitingConfirmationDescription",
   "retryConfirmation",
+  "contentFallbackNotice",
+  "contentFallbackRetry",
 ];
 
 const requiredMessageGroups = {

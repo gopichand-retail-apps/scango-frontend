@@ -16,6 +16,7 @@ import {
   simulateTender,
   startSession,
 } from "./api";
+import { bundledModel } from "./bundled-model";
 import { clearCredentials } from "./credentials";
 import { copy } from "./format";
 import { createIntentKeys } from "./intent-keys";
@@ -32,6 +33,8 @@ import type {
 
 interface CheckoutState {
   model: PublicModel | null;
+  // True while the kiosk renders from the bundled last-known-valid model instead of a freshly served one.
+  modelFallback: boolean;
   catalog: Catalog | null;
   session: CheckoutSession | null;
   receipt: Receipt | null;
@@ -55,6 +58,7 @@ interface Intent {
 
 const initialState: CheckoutState = {
   model: null,
+  modelFallback: false,
   catalog: null,
   session: null,
   receipt: null,
@@ -78,6 +82,25 @@ function withDeadline(session: CheckoutSession | null): Pick<CheckoutState, "ses
   return { session, deadline: performance.now() + session.expiresInSeconds * 1000 };
 }
 
+// Applies document-level content from a model and returns the theme to show.
+function applyModelMetadata(model: PublicModel): ThemeMode {
+  document.documentElement.lang = model.locale;
+  document.title = model.data.app.name;
+  const description = document.querySelector<HTMLMetaElement>('meta[name="description"]');
+  if (!description) throw new Error("The page description metadata is unavailable.");
+  description.content = model.data.app.description;
+  const savedTheme = window.localStorage.getItem(model.data.app.themeStorageKey);
+  return savedTheme === "dark" || savedTheme === "light" ? savedTheme : model.data.app.defaultTheme;
+}
+
+// Any network or validation failure of the served model falls back to the bundled last-known-valid copy.
+function loadModelOrBundled(signal: AbortSignal) {
+  return loadModel(signal).then(
+    (model) => ({ model, fallback: false }),
+    () => ({ model: bundledModel, fallback: true }),
+  );
+}
+
 export function useCheckout() {
   const [state, setState] = useState(initialState);
   const [bootRevision, setBootRevision] = useState(0);
@@ -86,17 +109,11 @@ export function useCheckout() {
 
   useEffect(() => {
     const controller = new AbortController();
-    void loadModel(controller.signal)
-      .then(async (model) => {
+    void loadModelOrBundled(controller.signal)
+      .then(async ({ model, fallback }) => {
         if (controller.signal.aborted) return;
-        document.documentElement.lang = model.locale;
-        document.title = model.data.app.name;
-        const description = document.querySelector<HTMLMetaElement>('meta[name="description"]');
-        if (!description) throw new Error("The page description metadata is unavailable.");
-        description.content = model.data.app.description;
-        const savedTheme = window.localStorage.getItem(model.data.app.themeStorageKey);
-        const theme = savedTheme === "dark" || savedTheme === "light" ? savedTheme : model.data.app.defaultTheme;
-        setState((current) => ({ ...current, model, theme, error: null }));
+        const theme = applyModelMetadata(model);
+        setState((current) => ({ ...current, model, theme, modelFallback: fallback, error: null }));
         const catalog = await getCatalog(model, controller.signal);
         if (!controller.signal.aborted) {
           setState((current) => ({ ...current, catalog, error: null }));
@@ -283,6 +300,17 @@ export function useCheckout() {
     });
   }
 
+  // Refetches the served model and swaps it in without touching the session. A failure keeps the bundled copy.
+  async function retryModel() {
+    try {
+      const fresh = await loadModel();
+      const theme = applyModelMetadata(fresh);
+      setState((current) => ({ ...current, model: fresh, theme: current.theme ?? theme, modelFallback: false }));
+    } catch {
+      // The notice stays visible and the kiosk keeps working from the bundled model.
+    }
+  }
+
   function setTheme(theme: ThemeMode) {
     const model = state.model;
     if (!model) return;
@@ -308,6 +336,7 @@ export function useCheckout() {
     issueReceipt: issueReceiptAction,
     reset,
     retry,
+    retryModel,
     setTheme,
     dismissError,
   };
