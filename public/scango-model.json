@@ -135,6 +135,8 @@
     "retryConfirmation": "Check again",
     "contentFallbackNotice": "Showing saved screen text because the latest could not be loaded. Checkout still works.",
     "contentFallbackRetry": "Refresh screen text",
+    "requestsThrottled": "Too many requests. Please wait a moment, then try again.",
+    "requestsThrottledSeconds": "Too many requests. Please wait {seconds} seconds, then try again.",
     "categories": {
       "produce": "Produce",
       "bakery": "Bakery",

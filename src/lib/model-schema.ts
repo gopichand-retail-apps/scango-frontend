@@ -174,6 +174,8 @@ const requiredTextMessages = [
   "retryConfirmation",
   "contentFallbackNotice",
   "contentFallbackRetry",
+  "requestsThrottled",
+  "requestsThrottledSeconds",
 ];
 
 const requiredMessageGroups = {
