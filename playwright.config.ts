@@ -1,12 +1,15 @@
 import { defineConfig, devices } from "@playwright/test";
 
 const isContinuousIntegration = Boolean(process.env.CI);
-const frontendPort = getPort("SCANGO_E2E_FRONTEND_PORT", 5111);
-const backendPort = getPort("SCANGO_E2E_BACKEND_PORT", 5112);
+// 5111 / 5112 belong to the owner's live app and database; tests default to 5113 / 5114.
+const frontendPort = getPort("SCANGO_E2E_FRONTEND_PORT", 5113);
+const backendPort = getPort("SCANGO_E2E_BACKEND_PORT", 5114);
 const frontendUrl = `http://127.0.0.1:${frontendPort}`;
 const backendHealthUrl = `http://127.0.0.1:${backendPort}/api/v1/health`;
 const frontendDist = process.env.SCANGO_E2E_BUILD_DIR?.trim() || "node_modules/.cache/scango-e2e";
-const reuseExistingServer = !isContinuousIntegration && process.env.SCANGO_E2E_ISOLATED !== "true";
+// Reuse is an explicit opt-in (SCANGO_E2E_REUSE=true), never in CI, and SCANGO_E2E_ISOLATED=true always wins.
+const reuseExistingServer =
+  !isContinuousIntegration && process.env.SCANGO_E2E_REUSE === "true" && process.env.SCANGO_E2E_ISOLATED !== "true";
 
 if (frontendPort === backendPort) {
   throw new Error("The ScanGo frontend and backend must use different E2E ports.");
