@@ -44,6 +44,7 @@ npm run test:e2e
 npm audit
 ```
 
+CI runs `npm audit` after `npm ci` and checks both production and development dependencies.
 The unit suite enforces at least 90% statements, branches, functions, and lines.
 The browser suite builds to ignored `node_modules/.cache/scango-e2e` by default
 and uses an in-memory API database. It covers the checkout flows, idempotent

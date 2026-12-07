@@ -25,6 +25,7 @@ jobs:
           node-version-file: .nvmrc
           cache: npm
       - run: npm ci
+      - run: npm audit
       - name: Install backend dependencies
         run: npm ci --prefix ../scango-backend
       - run: npm run lint
