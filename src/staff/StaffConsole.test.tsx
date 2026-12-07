@@ -1,7 +1,8 @@
-import { render, screen, waitFor } from "@testing-library/react";
+import { act, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import * as api from "../lib/api";
+import { bundledModel } from "../lib/bundled-model";
 import { copy } from "../lib/format";
 import { model } from "../test/fixtures";
 import { StaffApp } from "./StaffApp";
@@ -124,28 +125,38 @@ describe("attendant console boot", () => {
     expect(mockUseStaff).not.toHaveBeenCalled();
   });
 
-  it("explains a failure that is not an Error and ignores failures after close", async () => {
+  it("uses the bundled model for a non-Error rejection and ignores failures after close", async () => {
     vi.mocked(api.loadModel).mockRejectedValueOnce("offline");
+    mockUseStaff.mockReturnValue(view());
     render(<StaffApp />);
-    expect(await screen.findByRole("alert")).toHaveTextContent("The attendant console could not start.");
+    expect(await screen.findByRole("heading", { name: copy(bundledModel, "staffConsoleTitle") })).toBeVisible();
+    expect(screen.getByRole("status")).toHaveTextContent(copy(bundledModel, "contentFallbackNotice"));
+    expect(screen.queryByRole("alert")).toBeNull();
+    expect(mockUseStaff).toHaveBeenCalledWith(bundledModel);
 
     let failLoading: (reason: unknown) => void = () => undefined;
     vi.mocked(api.loadModel).mockReturnValueOnce(new Promise((_, reject) => (failLoading = reject)));
     const late = render(<StaffApp />);
     late.unmount();
-    failLoading(new Error("late"));
-    await Promise.resolve();
+    mockUseStaff.mockClear();
+    await act(async () => failLoading(new Error("late")));
+    expect(mockUseStaff).not.toHaveBeenCalled();
   });
 
-  it("shows a retryable error when the model cannot load", async () => {
+  it("refreshes from a failed load to the newly served model", async () => {
     const user = userEvent.setup();
+    const freshTitle = "Updated attendant console";
     vi.mocked(api.loadModel).mockRejectedValueOnce(new Error("The kiosk content model is unavailable."));
-    vi.mocked(api.loadModel).mockResolvedValueOnce(model);
+    vi.mocked(api.loadModel).mockResolvedValueOnce({
+      ...model,
+      messages: { ...model.messages, staffConsoleTitle: freshTitle },
+    });
     mockUseStaff.mockReturnValue(view());
     render(<StaffApp />);
 
-    expect(await screen.findByRole("alert")).toHaveTextContent("The kiosk content model is unavailable.");
-    await user.click(screen.getByRole("button", { name: "Try again" }));
-    await waitFor(() => expect(screen.getByRole("heading", { level: 1 })).toBeVisible());
+    await user.click(await screen.findByRole("button", { name: copy(bundledModel, "contentFallbackRetry") }));
+    expect(await screen.findByRole("heading", { name: freshTitle, level: 1 })).toBeVisible();
+    expect(screen.queryByRole("status")).toBeNull();
+    expect(screen.queryByRole("alert")).toBeNull();
   });
 });

@@ -16,7 +16,7 @@ import {
   simulateTender,
   startSession,
 } from "./api";
-import { bundledModel } from "./bundled-model";
+import { loadModelOrBundled } from "./bundled-model";
 import { clearCredentials } from "./credentials";
 import { copy } from "./format";
 import { createIntentKeys } from "./intent-keys";
@@ -91,14 +91,6 @@ function applyModelMetadata(model: PublicModel): ThemeMode {
   description.content = model.data.app.description;
   const savedTheme = window.localStorage.getItem(model.data.app.themeStorageKey);
   return savedTheme === "dark" || savedTheme === "light" ? savedTheme : model.data.app.defaultTheme;
-}
-
-// Any network or validation failure of the served model falls back to the bundled last-known-valid copy.
-function loadModelOrBundled(signal: AbortSignal) {
-  return loadModel(signal).then(
-    (model) => ({ model, fallback: false }),
-    () => ({ model: bundledModel, fallback: true }),
-  );
 }
 
 export function useCheckout() {

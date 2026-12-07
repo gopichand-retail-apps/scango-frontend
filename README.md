@@ -65,8 +65,10 @@ VITE_IS_MOCK=true npm run test:e2e
 Running servers are reused only when you set `SCANGO_E2E_REUSE=true` (never in CI, and
 `SCANGO_E2E_ISOLATED=true` always wins). Do not point reuse at the live app: it would run tests against its database.
 
-If the served `scango-model.json` cannot be loaded or fails validation, the kiosk renders from the copy bundled
-at build time and shows a polite banner with a Refresh button that refetches and swaps in the fresh model.
+If the served `scango-model.json` cannot be loaded or fails validation, the kiosk and the `/staff` attendant
+console render from the copy bundled at build time. A polite status banner offers **Refresh screen text**.
+The banner remains available if the refresh fails. A successful refresh updates the text in place and
+keeps the attendant signed in.
 
 `VITE_SCANGO_KIOSK_ID` (build time, default `kiosk-01`) names the kiosk; it must be registered in the backend's synthetic fixture. It is a public label, not a secret.
 

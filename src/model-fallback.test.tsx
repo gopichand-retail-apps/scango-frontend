@@ -4,6 +4,7 @@ import App from "./App";
 import { bundledModel } from "./lib/bundled-model";
 import { copy } from "./lib/format";
 import { publicModelSchema } from "./lib/schemas";
+import { StaffApp } from "./staff/StaffApp";
 import { catalog, model } from "./test/fixtures";
 import contentModel from "../public/scango-model.json";
 
@@ -68,6 +69,43 @@ describe("content model failure", () => {
     expect(within(banner).getByRole("button", { name: copy(model, "contentFallbackRetry") })).toBeEnabled();
     expect(document.body).not.toHaveTextContent("The kiosk content model");
     expect(screen.queryByRole("alert")).toBeNull();
+  });
+
+  it.each(failures)("renders the attendant console from the bundle after %s", async (_name, failure) => {
+    modelResponse = failure;
+    render(<StaffApp />);
+
+    expect(await screen.findByRole("heading", { name: copy(bundledModel, "staffConsoleTitle") })).toBeVisible();
+    expect(screen.getByRole("button", { name: copy(bundledModel, "staffSignIn") })).toBeEnabled();
+    const banner = screen.getByRole("status");
+    expect(banner).toHaveTextContent(copy(bundledModel, "contentFallbackNotice"));
+    expect(banner).toHaveAttribute("aria-live", "polite");
+    expect(within(banner).getByRole("button", { name: copy(bundledModel, "contentFallbackRetry") })).toBeEnabled();
+    expect(document.body).not.toHaveTextContent(/The kiosk content model|The attendant console could not start/);
+    expect(screen.queryByRole("alert")).toBeNull();
+  });
+
+  it("keeps the attendant console available through a failed retry and uses fresh text on success", async () => {
+    const retryLabel = copy(bundledModel, "contentFallbackRetry");
+    const notice = copy(bundledModel, "contentFallbackNotice");
+    const freshStaffTitle = "Fresh attendant console";
+    let modelRequests = 0;
+    modelResponse = () => {
+      modelRequests += 1;
+      if (modelRequests < 3) return new Response("boom", { status: 500 });
+      return json({ ...model, messages: { ...model.messages, staffConsoleTitle: freshStaffTitle } });
+    };
+    render(<StaffApp />);
+
+    await screen.findByRole("heading", { name: copy(bundledModel, "staffConsoleTitle") });
+    fireEvent.click(screen.getByRole("button", { name: retryLabel }));
+    await waitFor(() => expect(modelRequests).toBe(2));
+    expect(screen.getByText(notice)).toBeVisible();
+
+    fireEvent.click(screen.getByRole("button", { name: retryLabel }));
+    expect(await screen.findByRole("heading", { name: freshStaffTitle })).toBeVisible();
+    expect(screen.queryByText(notice)).toBeNull();
+    expect(document.title).toBe(`${freshStaffTitle} · ${model.data.app.name}`);
   });
 
   it("swaps in the fresh model and removes the banner when Retry succeeds", async () => {

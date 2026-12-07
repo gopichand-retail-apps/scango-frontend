@@ -1,8 +1,14 @@
 import contentModel from "../../public/scango-model.json";
+import { loadModel } from "./api";
 import { publicModelSchema } from "./schemas";
 import type { PublicModel } from "./types";
 
-// The last-known-valid content model shipped with this build. The kiosk renders from it when the served model is
-// unreachable or fails validation. It is checked by the same schema as a fetched model, so a build that bundles an
-// invalid file fails at start-up and in the unit tests rather than on a kiosk.
+// The kiosk and attendant console share this validated copy when the served model cannot be used.
 export const bundledModel: PublicModel = publicModelSchema.parse(contentModel);
+
+export function loadModelOrBundled(signal: AbortSignal) {
+  return loadModel(signal).then(
+    (model) => ({ model, fallback: false }),
+    () => ({ model: bundledModel, fallback: true }),
+  );
+}
