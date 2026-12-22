@@ -24,6 +24,7 @@
   gap: 11px;
   color: var(--ink);
   text-decoration: none;
+  position: relative;
 }
 
 .kiosk-brand-mark {
@@ -34,7 +35,7 @@
   place-items: center;
   color: #e8cb86;
   background: #1b4035;
-  border-radius: 4px;
+  border-radius: 13px;
 }
 
 .kiosk-brand-copy {
@@ -115,10 +116,10 @@
   position: relative;
   display: grid;
   grid-template-columns: 1.15fr 0.85fr;
-  grid-template-rows: 1fr 1fr;
+  grid-template-rows: repeat(3, minmax(0, 1fr));
   min-width: 0;
   min-height: 440px;
-  gap: 9px;
+  gap: clamp(10px, 1.1vw, 20px);
 }
 
 .welcome-product {
@@ -127,10 +128,16 @@
   min-height: 0;
   overflow: hidden;
   background: #e7ece5;
-  border-radius: 4px;
+  border-radius: 24px;
+  margin: 0;
 }
 
 .welcome-product-1 {
+  grid-row: span 2;
+  border-radius: 120px 24px 24px 24px;
+}
+
+.welcome-product-3 {
   grid-row: span 2;
 }
 
@@ -150,8 +157,8 @@
   padding: 6px 8px;
   color: #20342c;
   background: rgba(250, 250, 246, 0.94);
-  border-radius: 2px;
-  font-size: 10px;
+  border-radius: 9px;
+  font-size: 14px;
   font-weight: 700;
 }
 
@@ -198,7 +205,8 @@
 
 .workspace-heading h1 {
   margin-bottom: 0;
-  font-size: 34px;
+  font-size: clamp(26px, 2.3vw, 38px);
+  letter-spacing: -0.04em;
 }
 
 .session-state {
@@ -223,7 +231,7 @@
   list-style: none;
   background: var(--surface);
   border: 1px solid var(--line);
-  border-radius: 4px;
+  border-radius: 14px;
 }
 
 .checkout-steps li {
@@ -247,6 +255,7 @@
 .checkout-steps li.is-active {
   color: var(--forest);
   background: var(--forest-soft);
+  box-shadow: inset 0 -4px var(--forest);
 }
 
 .checkout-steps li.is-done {
@@ -274,7 +283,7 @@
   display: grid;
   grid-template-columns: minmax(0, 1.35fr) minmax(340px, 0.65fr);
   align-items: start;
-  gap: 17px;
+  gap: clamp(12px, 1.5vw, 24px);
 }
 
 .catalog-panel,
@@ -474,4 +483,45 @@
     left: 8px;
     max-width: none;
   }
+}
+
+@media screen {
+  .welcome-copy h1 {
+    font-family: "Roboto Slab Variable", Georgia, serif;
+    font-weight: 620;
+    letter-spacing: -0.05em;
+    font-size: clamp(38px, 4.8vw, 76px);
+    line-height: 1.04;
+  }
+  .welcome-products {
+    height: clamp(430px, 56vh, 610px);
+  }
+  .kiosk-columns :is(.catalog-panel, .basket-panel, .scale-panel, .payment-panel) {
+    border-radius: 18px;
+    box-shadow: 0 5px 22px rgb(18 68 55 / 5%);
+  }
+}
+@media screen and (min-width: 1061px) {
+  .welcome-screen {
+    padding-inline: clamp(42px, 6vw, 96px);
+  }
+}
+@media screen and (max-width: 560px) {
+  .welcome-products {
+    min-height: 0;
+    height: 270px;
+  }
+  .welcome-product-1 {
+    border-top-left-radius: 56px;
+  }
+}
+
+.kiosk-brand-copy a {
+  color: inherit;
+  text-decoration: none;
+}
+.kiosk-brand-copy a::after {
+  content: "";
+  position: absolute;
+  inset: 0;
 }

@@ -14,18 +14,20 @@ export function KioskHeader({ model, connected, theme, onToggleTheme }: KioskHea
   const ThemeIcon = theme === "light" ? Moon : Sun;
   return (
     <header className="kiosk-header">
-      <a className="kiosk-brand" href="#home" aria-label={model.data.app.name}>
+      <div className="kiosk-brand">
         <span className="kiosk-brand-mark">
           <ScanLine size={21} aria-hidden="true" />
         </span>
         <span className="kiosk-brand-copy">
-          <strong>{model.data.app.name}</strong>
+          <a href="#home">
+            <strong>{model.data.app.name}</strong>
+          </a>
           <small>{copy(model, "kioskEyebrow")}</small>
           <small>
             {copy(model, "releaseVersion")} {APP_VERSION}
           </small>
         </span>
-      </a>
+      </div>
       <div className="kiosk-header-actions">
         <span className={connected ? "service-state is-connected" : "service-state"}>
           <span aria-hidden="true" />
