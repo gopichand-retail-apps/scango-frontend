@@ -72,10 +72,12 @@
 }
 
 .start-button {
-  min-height: 54px;
+  min-height: 64px;
   gap: 12px;
   padding: 0 17px;
-  font-size: 14px;
+  font-size: 18px;
+  padding-inline: 24px;
+  border-radius: 18px;
 }
 
 .start-button > svg:last-child {
@@ -136,6 +138,7 @@
 
 .scan-submit {
   min-width: 115px;
+  border-radius: 12px;
 }
 
 .catalog-tools {
@@ -159,13 +162,13 @@
 .category-filter {
   display: inline-flex;
   align-items: center;
-  min-height: 33px;
+  min-height: 44px;
   gap: 6px;
   padding: 0 9px;
   color: var(--muted) !important;
   background: transparent;
   border: 1px solid transparent;
-  border-radius: 3px;
+  border-radius: 24px;
   font-size: 10px;
   font-weight: 650;
   cursor: pointer;
@@ -187,7 +190,7 @@
 .product-grid {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 10px;
+  gap: clamp(10px, 1vw, 16px);
 }
 
 .product-tile {
@@ -195,7 +198,7 @@
   overflow: hidden;
   background: var(--surface);
   border: 1px solid var(--line);
-  border-radius: 4px;
+  border-radius: 14px;
   transition:
     border-color 140ms ease,
     transform 140ms ease;
@@ -237,7 +240,7 @@
 .product-tile-body {
   display: grid;
   gap: 7px;
-  padding: 9px;
+  padding: 12px;
 }
 
 .product-title-row {
@@ -251,7 +254,7 @@
 .product-title-row h3 {
   margin: 0;
   color: var(--ink);
-  font-size: 11px;
+  font-size: 15px;
   font-weight: 700;
   line-height: 1.25;
 }
@@ -279,13 +282,14 @@
 
 .button-add {
   width: 100%;
-  min-height: 36px;
+  min-height: 46px;
   gap: 6px;
   padding: 0 7px;
   color: var(--forest) !important;
   background: var(--forest-soft);
   border-color: var(--line);
-  font-size: 10px;
+  font-size: 14px;
+  border-radius: 10px;
 }
 
 .button-add:hover:not(:disabled) {
@@ -524,8 +528,9 @@
 
 .checkout-button {
   width: 100%;
-  min-height: 48px;
+  min-height: 54px;
   margin-top: 12px;
+  border-radius: 14px;
 }
 
 .scale-panel {
@@ -909,5 +914,18 @@
   }
   .receipt-actions .button {
     width: 100%;
+  }
+}
+
+@media screen {
+  .category-filter.is-active {
+    box-shadow: inset 0 0 0 2px var(--forest);
+  }
+  .scan-input-wrap,
+  .catalog-search {
+    border-radius: 12px;
+  }
+  .product-tile:focus-within {
+    border-color: var(--forest);
   }
 }

@@ -1,15 +1,15 @@
 .scango-shell {
-  --page: #f3f5ef;
+  --page: #fcf7ea;
   --surface: #ffffff;
   --surface-soft: #f8faf6;
-  --ink: #1d2c26;
-  --muted: #748179;
+  --ink: #162e32;
+  --muted: #586962;
   --line: #e0e7e0;
   --line-strong: #cad7cc;
-  --forest: #205340;
-  --forest-deep: #173a32;
-  --forest-soft: #e5efe7;
-  --coral: #c7684d;
+  --forest: #086556;
+  --forest-deep: #123c38;
+  --forest-soft: #dcf4eb;
+  --coral: #ab4824;
   --gold: #bd9852;
   --blue: #63839a;
   --negative: #af4e42;
@@ -30,8 +30,8 @@
   --muted: #a4b0a7;
   --line: #35433a;
   --line-strong: #4c5f52;
-  --forest: #8dbb9e;
-  --forest-deep: #173a32;
+  --forest: #95e5c5;
+  --forest-deep: #123c38;
   --forest-soft: #293d32;
   --coral: #e28b70;
   --gold: #d0ad66;
