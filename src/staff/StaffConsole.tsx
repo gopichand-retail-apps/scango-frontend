@@ -1,5 +1,6 @@
 import { Check, LogOut, ScanLine, Trash2 } from "lucide-react";
 import { useState, type FormEvent } from "react";
+import { ContentFallbackNotice } from "../components/ContentFallbackNotice";
 import { copy, formatNumber, formatTime, nestedCopy } from "../lib/format";
 import { staffReasonCodes } from "../lib/schemas";
 import type { PublicModel, StaffAction, StaffException, StaffReasonCode } from "../lib/types";
@@ -135,7 +136,7 @@ function Message({ message }: { message: StaffMessage }) {
   );
 }
 
-export function StaffConsole({ model }: { model: PublicModel }) {
+export function StaffConsole({ model, onRetryModel }: { model: PublicModel; onRetryModel?: () => void }) {
   const staff = useStaff(model);
   const signedIn = staff.status === "ready" && staff.staff !== null;
 
@@ -169,6 +170,7 @@ export function StaffConsole({ model }: { model: PublicModel }) {
         ) : null}
       </header>
       <main className="staff-main" aria-busy={staff.busy}>
+        {onRetryModel ? <ContentFallbackNotice model={model} onRetry={onRetryModel} /> : null}
         {staff.message ? <Message message={staff.message} /> : null}
         {signedIn ? (
           <section className="staff-card" aria-labelledby="staff-exceptions-heading">

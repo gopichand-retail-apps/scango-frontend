@@ -6,6 +6,7 @@ import "./styles/session-dialog.css";
 import "./styles/receipt-print.css";
 import { KioskHeader } from "./components/KioskHeader";
 import { AwaitingConfirmation } from "./components/AwaitingConfirmation";
+import { ContentFallbackNotice } from "./components/ContentFallbackNotice";
 import { IdleWarning } from "./components/IdleWarning";
 import { KioskWorkspace } from "./components/KioskWorkspace";
 import { ReceiptPanel } from "./components/ReceiptPanel";
@@ -133,6 +134,7 @@ export default function App() {
         theme={theme}
         onToggleTheme={() => kiosk.setTheme(theme === "light" ? "dark" : "light")}
       />
+      {kiosk.modelFallback ? <ContentFallbackNotice model={model} onRetry={() => void kiosk.retryModel()} /> : null}
       {content}
       <SessionOverlays model={model} kiosk={kiosk} />
     </div>

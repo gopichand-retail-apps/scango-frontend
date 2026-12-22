@@ -15,6 +15,15 @@ describe("runtime contracts", () => {
     expect(publicModelSchema.parse(contentModel)).toEqual(model);
   });
 
+  it.each(["approveWeight", "removeLastScanned", "attendantDescription", "attendantTitle"])(
+    "no longer ships the unused kiosk key %s and rejects it as unknown",
+    (key) => {
+      expect(Object.keys(contentModel.messages)).not.toContain(key);
+      const withRemovedKey = { ...model, messages: { ...model.messages, [key]: "Removed copy" } };
+      expect(publicModelSchema.safeParse(withRemovedKey).success).toBe(false);
+    },
+  );
+
   const invalidModels = [
     { name: "wrong app ID", candidate: { ...model, appId: "another-app" } },
     { name: "unsupported version zero", candidate: { ...model, version: 0 } },

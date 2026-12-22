@@ -44,6 +44,7 @@ npm run test:e2e
 npm audit
 ```
 
+CI runs `npm audit` after `npm ci` and checks both production and development dependencies.
 The unit suite enforces at least 90% statements, branches, functions, and lines.
 The browser suite builds to ignored `node_modules/.cache/scango-e2e` by default
 and uses an in-memory API database. It covers the checkout flows, idempotent
@@ -51,14 +52,23 @@ replay, model replacement and document metadata, architecture absence, safe API
 error mapping, endpoint selection, recovery, local theme persistence, product
 image loading, and mobile width.
 
-To keep E2E isolated when the default ports are occupied, choose two unused ports and run:
+Browser tests use ports **5113** (UI) and **5114** (API) by default, never the live app's 5111/5112,
+and always start their own servers. To use other ports, choose two unused ports and run:
 
 ```sh
-SCANGO_E2E_FRONTEND_PORT=5113 \
-SCANGO_E2E_BACKEND_PORT=5114 \
+SCANGO_E2E_FRONTEND_PORT=5201 \
+SCANGO_E2E_BACKEND_PORT=5202 \
 SCANGO_E2E_BUILD_DIR=/tmp/scango-e2e-mock \
 VITE_IS_MOCK=true npm run test:e2e
 ```
+
+Running servers are reused only when you set `SCANGO_E2E_REUSE=true` (never in CI, and
+`SCANGO_E2E_ISOLATED=true` always wins). Do not point reuse at the live app: it would run tests against its database.
+
+If the served `scango-model.json` cannot be loaded or fails validation, the kiosk and the `/staff` attendant
+console render from the copy bundled at build time. A polite status banner offers **Refresh screen text**.
+The banner remains available if the refresh fails. A successful refresh updates the text in place and
+keeps the attendant signed in.
 
 `VITE_SCANGO_KIOSK_ID` (build time, default `kiosk-01`) names the kiosk; it must be registered in the backend's synthetic fixture. It is a public label, not a secret.
 

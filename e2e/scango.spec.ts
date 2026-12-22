@@ -1,5 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
-import { openStaffConsole, triggerWeightMismatch } from "./staff-helpers";
+import { openStaffConsole, pinFor, triggerWeightMismatch } from "./staff-helpers";
 
 const backendPort = Number(process.env.SCANGO_E2E_BACKEND_PORT ?? 5112);
 const apiBaseUrl = `http://127.0.0.1:${backendPort}/api/v1`;
@@ -177,7 +177,7 @@ test("model replacement updates UI copy and document metadata", async ({ page })
   );
 });
 
-test("fails visibly when a required model message is missing", async ({ page }) => {
+test("renders from the bundled model with a notice when a served model message is missing", async ({ page }) => {
   const response = await page.request.get("/scango-model.json");
   const model = await response.json();
   delete model.messages.welcomeTitle;
@@ -187,7 +187,41 @@ test("fails visibly when a required model message is missing", async ({ page }) 
 
   await page.reload();
 
-  await expect(page.getByRole("alert")).toContainText("The kiosk content model is invalid.");
+  await expect(page.getByRole("status")).toContainText(model.messages.contentFallbackNotice);
+  await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
+  await expect(page.getByText("The kiosk content model")).toHaveCount(0);
+
+  await page.unroute("**/scango-model.json");
+  await page.getByRole("button", { name: model.messages.contentFallbackRetry }).click();
+  await expect(page.getByRole("status")).toHaveCount(0);
+});
+
+test("the attendant console restores fresh screen text without signing out", async ({ page }) => {
+  const response = await page.request.get("/scango-model.json");
+  const model = await response.json();
+  const modelUrl = "**/scango-model.json";
+  await page.route(modelUrl, (route) => route.fulfill({ status: 500 }));
+
+  await page.goto("/staff");
+  const banner = page.getByRole("status").filter({ hasText: model.messages.contentFallbackNotice });
+  await expect(banner).toHaveAttribute("aria-live", "polite");
+  await expect(page.getByRole("heading", { name: model.messages.staffConsoleTitle })).toBeVisible();
+  await expect(page.getByRole("alert")).toHaveCount(0);
+  await expect(page.locator("body")).not.toContainText("The kiosk content model");
+
+  await page.getByLabel(model.messages.staffCodeLabel).fill("att-01");
+  await page.getByLabel(model.messages.staffPinLabel).fill(pinFor("att-01"));
+  await page.getByRole("button", { name: model.messages.staffSignIn }).click();
+  await expect(page.getByRole("heading", { name: model.messages.staffExceptionsHeading })).toBeVisible();
+
+  model.messages.staffExceptionsHeading = "Updated attendant queue";
+  await page.unroute(modelUrl);
+  await page.route(modelUrl, (route) => route.fulfill({ json: model }));
+  await banner.getByRole("button", { name: model.messages.contentFallbackRetry }).click();
+
+  await expect(page.getByRole("heading", { name: model.messages.staffExceptionsHeading })).toBeVisible();
+  await expect(banner).toHaveCount(0);
+  await expect(page.getByRole("button", { name: model.messages.staffSignOut })).toBeEnabled();
 });
 
 test("maps known API errors to model copy instead of showing the server message", async ({ page }) => {

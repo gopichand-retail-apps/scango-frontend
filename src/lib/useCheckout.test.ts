@@ -3,6 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { ApiError } from "./api";
 import * as api from "./api";
 import { useCheckout } from "./useCheckout";
+import { bundledModel } from "./bundled-model";
 import { clearCredentials, getSessionToken, setSessionToken } from "./credentials";
 import { copy } from "./format";
 import type { CheckoutSession } from "./types";
@@ -339,13 +340,33 @@ describe("checkout hook", () => {
   });
 
   it("retries failed boot and reports non-Error initialization failures", async () => {
-    apiMocks.loadModel.mockRejectedValueOnce("unavailable");
+    apiMocks.getCatalog.mockRejectedValueOnce("unavailable");
     const { result } = renderHook(() => useCheckout());
     await waitFor(() => expect(result.current.error).toBe("The kiosk could not start."));
 
     await act(async () => result.current.retry());
     await waitFor(() => expect(result.current.catalog).toEqual(catalog));
     expect(apiMocks.loadModel).toHaveBeenCalledTimes(2);
+  });
+
+  it("falls back to the bundled model when the served model fails, then swaps on retry", async () => {
+    apiMocks.loadModel.mockRejectedValueOnce(new Error("The kiosk content model is unavailable."));
+    const { result } = renderHook(() => useCheckout());
+    await waitFor(() => expect(result.current.catalog).toEqual(catalog));
+
+    expect(result.current.model).toEqual(bundledModel);
+    expect(result.current.modelFallback).toBe(true);
+    expect(result.current.error).toBeNull();
+
+    const fresh = { ...model, messages: { ...model.messages, welcomeTitle: "Served title" } };
+    apiMocks.loadModel.mockResolvedValueOnce(fresh);
+    await act(async () => result.current.retryModel());
+    expect(result.current.model).toEqual(fresh);
+    expect(result.current.modelFallback).toBe(false);
+
+    apiMocks.loadModel.mockRejectedValueOnce(new Error("The kiosk content model is invalid."));
+    await act(async () => result.current.retryModel());
+    expect(result.current.model).toEqual(fresh);
   });
 
   it("returns early when model or session state is unavailable and aborts on unmount", async () => {

@@ -13,6 +13,7 @@ type CheckoutView = ReturnType<typeof useCheckout>;
 function createKiosk(overrides: Partial<CheckoutView> = {}): CheckoutView {
   return {
     model,
+    modelFallback: false,
     catalog,
     session: null,
     receipt: null,
@@ -33,6 +34,7 @@ function createKiosk(overrides: Partial<CheckoutView> = {}): CheckoutView {
     awaiting: null,
     welcomeFocus: false,
     retry: vi.fn().mockResolvedValue(undefined),
+    retryModel: vi.fn().mockResolvedValue(undefined),
     setTheme: vi.fn(),
     dismissError: vi.fn(),
     ...overrides,

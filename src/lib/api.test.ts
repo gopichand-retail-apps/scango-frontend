@@ -193,6 +193,28 @@ describe("API client", () => {
     expect(error.message).not.toContain("private server detail");
   });
 
+  it("tells a throttled shopper to wait, honouring Retry-After and never echoing server text", async () => {
+    const throttled = (headers: HeadersInit) =>
+      jsonResponse({ error: { code: "RATE_LIMITED", message: "server detail" } }, 429, headers);
+    const waitCopy = (seconds: string) => copy(model, "requestsThrottledSeconds").replace("{seconds}", seconds);
+
+    fetchMock.mockResolvedValueOnce(throttled({ "Retry-After": "12" }));
+    await expect(getCatalog(model)).rejects.toMatchObject({
+      status: 429,
+      code: "RATE_LIMITED",
+      message: waitCopy("12"),
+    });
+
+    for (const header of [{}, { "Retry-After": "0" }, { "Retry-After": "soon" }, { "Retry-After": "86400" }]) {
+      fetchMock.mockResolvedValueOnce(throttled(header));
+      await expect(getCatalog(model)).rejects.toMatchObject({
+        code: "RATE_LIMITED",
+        message: copy(model, "requestsThrottled"),
+      });
+    }
+    expect(copy(model, "requestsThrottledSeconds")).toContain("{seconds}");
+  });
+
   it("uses generic model copy for unknown codes and invalid response payloads", async () => {
     fetchMock.mockResolvedValueOnce(jsonResponse({ error: { code: "INTERNAL_ERROR", message: "secret" } }, 500));
     await expect(scanItem(model, sessionId, "UNKNOWN", "barcode", "unknown-key")).rejects.toMatchObject({

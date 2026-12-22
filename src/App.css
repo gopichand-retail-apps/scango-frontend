@@ -40,6 +40,22 @@
   --positive: #8bc6a0;
 }
 
+.content-notice {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px;
+  padding: 8px 20px;
+  color: var(--ink);
+  background: var(--forest-soft);
+  border-bottom: 1px solid var(--line-strong);
+}
+
+.content-notice p {
+  flex: 1 1 260px;
+  margin: 0;
+}
+
 .scango-shell button,
 .scango-shell input,
 .scango-shell select {

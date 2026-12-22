@@ -78,7 +78,17 @@ export function isRetryableFailure(error: unknown): boolean {
   return error instanceof ApiError && (error.status === 0 || error.status >= 500 || error.code === "INVALID_RESPONSE");
 }
 
-function getErrorCopy(model: PublicModel, code: string): string {
+const maximumRetryAfterSeconds = 3600;
+
+// A 429 tells the shopper to wait. Only a whole-second Retry-After within a sane bound is quoted.
+function getRateLimitCopy(model: PublicModel, retryAfter: string | null): string {
+  const seconds = retryAfter !== null && /^\d{1,5}$/.test(retryAfter) ? Number(retryAfter) : 0;
+  if (seconds < 1 || seconds > maximumRetryAfterSeconds) return copy(model, "requestsThrottled");
+  return copy(model, "requestsThrottledSeconds").replace("{seconds}", String(seconds));
+}
+
+function getErrorCopy(model: PublicModel, code: string, response: Response): string {
+  if (code === "RATE_LIMITED") return getRateLimitCopy(model, response.headers.get("retry-after"));
   return copy(model, errorCopyByCode[code] ?? "errorGeneric");
 }
 
@@ -119,7 +129,7 @@ export async function requestData<T>(
   if (!response.ok) {
     const parsedError = z.object({ error: z.object({ code: z.string().min(1) }) }).safeParse(payload);
     const errorCode = parsedError.success ? parsedError.data.error.code : "REQUEST_FAILED";
-    throw new ApiError(getErrorCopy(model, errorCode), response.status, errorCode, requestId);
+    throw new ApiError(getErrorCopy(model, errorCode, response), response.status, errorCode, requestId);
   }
   const data = typeof payload === "object" && payload !== null && "data" in payload ? payload.data : undefined;
   const parsed = schema.safeParse(data);
